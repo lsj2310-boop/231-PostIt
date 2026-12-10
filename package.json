@@ -1,0 +1,43 @@
+{
+  "name": "postit231",
+  "version": "1.0.0",
+  "description": "231 포스트잇 - 바탕화면 메모",
+  "main": "src/main.js",
+  "author": "Lee Sang Il",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "resedit": "^2.0.3"
+  },
+  "dependencies": {
+    "@fontsource/nanum-pen-script": "^5.3.1",
+    "koffi": "^3.5.0",
+    "@koromix/koffi-win32-x64": "3.5.0"
+  },
+  "productName": "231 포스트잇",
+  "build": {
+    "appId": "com.leesangil.postit231",
+    "productName": "231 포스트잇",
+    "executableName": "231PostIt",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "!src/selftest.js",
+      "!node_modules/@koromix/koffi-linux*/**"
+    ],
+    "asarUnpack": [
+      "node_modules/koffi/**",
+      "node_modules/@koromix/**"
+    ],
+    "win": {
+      "target": "dir",
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "npmRebuild": false
+  }
+}
