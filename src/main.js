@@ -60,7 +60,7 @@ function loadNotes() {
 }
 
 // ───────── 메모 창 ─────────
-const DEF_W = 300, DEF_H = 310, MIN_W = 190, MIN_H = 160;
+const DEF_W = 300, DEF_H = 310, MIN_W = 240, MIN_H = 160;
 
 function onScreen(d) {
   return screen.getAllDisplays().some(s => {
@@ -265,7 +265,10 @@ function handleArgs(argv, firstRun) {
   if (argv.includes('--new-note')) return newNote();
   if (argv.includes('--toggle')) return toggleDesktop();
   if (argv.includes('--settings')) return openSettings();
-  if (!firstRun) bringAllFront();
+  if (firstRun) return;
+  // 이미 실행 중일 때 다시 실행하면: 바탕화면 모드 ↔ 편집 모드 전환
+  if (!notes.size) return newNote();
+  toggleDesktop();
 }
 
 // ───────── 설정 창 ─────────

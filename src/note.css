@@ -185,6 +185,24 @@ body.narrow footer .date { display: none; }
 .confirm .no { background: rgba(0,0,0,.08); }
 .confirm .no:hover { background: rgba(0,0,0,.13); }
 
+/* 글자 색 */
+footer .tb.tc { flex-direction: column; gap: 0; }
+.tcA { font-weight: 700; font-size: 14px; line-height: 14px; }
+.tcBar { width: 14px; height: 3.5px; border-radius: 2px; margin-top: 1px; background: var(--tc, #D93025); box-shadow: 0 0 0 .5px rgba(0,0,0,.2); }
+footer .tb.tc.on { background: rgba(0,0,0,.1); }
+.tcpop { top: auto; bottom: 46px; left: 8px; right: auto; width: 196px; }
+.tcsw { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+.tcsw button { position: relative; width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 0 0 .5px rgba(0,0,0,.2), inset 0 0 0 2px rgba(255,255,255,.35); transition: transform .1s; }
+.tcsw button:hover { transform: scale(1.1); }
+.tcsw button.on::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid #2F6FEB; }
+.pop .more .reset { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #4E483B; padding: 4px 6px 4px 3px; border-radius: 6px; }
+.pop .more .reset:hover { background: rgba(0,0,0,.05); }
+.rdot { width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); position: relative; overflow: hidden; }
+.rdot::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1.5px; background: #D93025; transform: rotate(45deg); }
+body.narrow footer { gap: 0; padding-left: 6px; }
+body.narrow footer .tb { width: 22px; }
+body.narrow footer .bar { margin: 0 2px; }
+
 /* 바탕화면 모드: 반투명 + 조작 요소 숨김 */
 body.desktop { opacity: var(--dop); }
 body.desktop .ib, body.desktop footer .tb, body.desktop footer .bar, body.desktop footer .date,

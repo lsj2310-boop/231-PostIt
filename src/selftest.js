@@ -90,11 +90,33 @@ module.exports = async function (h) {
     first.win.focus();
     await wait(800);
 
-    // 색상 고르기 창 열린 모습
-    await js(n4, `document.querySelector('#pal').click()`);
+    // 글자 색: n3 '12/17' 줄의 '내부감사'를 빨강, n4 첫 줄을 파랑 후 '기본색'으로 되돌리기 시험
+    log('tc', await js(n3, `(async () => {
+      const ed = document.querySelector('#ed');
+      const walker = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT); let t; while ((t = walker.nextNode()) && !t.textContent.includes('내부감사'));
+      const i = t.textContent.indexOf('내부감사'); const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + 4);
+      getSelection().removeAllRanges(); getSelection().addRange(r);
+      document.querySelector('#tcBtn').click();
+      document.querySelector('#tcSw button[data-c="#D93025"]').click();
+      const w2 = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT); let u; while ((u = w2.nextNode()) && !u.textContent.includes('ERM'));
+      const r2 = document.createRange(); r2.setStart(u, 0); r2.setEnd(u, 3); getSelection().removeAllRanges(); getSelection().addRange(r2);
+      document.querySelector('#tcBtn').click();
+      document.querySelector('#tcSw button[data-c="#1A73E8"]').click();
+      return ed.innerHTML.match(/<[^>]*color[^>]*>[^<]*/g);
+    })()`));
+    log('tc reset', await js(n4, `(() => {
+      const ed = document.querySelector('#ed'); const t = ed.querySelector('div').firstChild;
+      const r = document.createRange(); r.setStart(t, 0); r.setEnd(t, 5); getSelection().removeAllRanges(); getSelection().addRange(r);
+      document.querySelector('#tcBtn').click(); document.querySelector('#tcSw button[data-c="#188038"]').click();
+      const before = ed.innerHTML;
+      const s = ed.querySelector('[style*="color"]'); const r2 = document.createRange(); r2.selectNodeContents(s); getSelection().removeAllRanges(); getSelection().addRange(r2);
+      document.querySelector('#tcBtn').click(); document.querySelector('#tcReset').click();
+      return [before.slice(0, 90), ed.innerHTML.slice(0, 90)];
+    })()`));
+    await js(n4, `(() => { const ed = document.querySelector('#ed'); const t = ed.querySelectorAll('div')[1].lastChild; const r = document.createRange(); r.setStart(t, 2); r.setEnd(t, t.length); getSelection().removeAllRanges(); getSelection().addRange(r); document.querySelector('#tcBtn').click(); document.querySelector('#tcSw button[data-c="#8E24AA"]').click(); document.querySelector('#tcBtn').click(); })()`);
     await wait(300);
     await shotAll('normal');
-    await js(n4, `document.querySelector('#pop').classList.remove('on')`);
+    await js(n4, `document.querySelector('#tcPop').classList.remove('on')`);
 
     // 바탕화면 모드
     h.setDesktopMode(true);

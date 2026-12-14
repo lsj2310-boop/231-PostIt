@@ -35,6 +35,7 @@ function togglePop(on) {
   on = on === undefined ? !p.classList.contains('on') : on;
   p.classList.toggle('on', on);
   $('#pal').classList.toggle('on', on);
+  if (on && $('#tcPop')) toggleTc(false);
 }
 
 // ───────── 설정 ─────────
@@ -51,10 +52,72 @@ function applySettings(s) {
   r.setProperty('--fs', Math.round(s.fontSize * f.k * 10) / 10 + 'px');
   applyMode({ desktop: s.desktopMode, transparency: s.desktopTransparency });
 }
+// ───────── 글자 색 ─────────
+const TEXT_COLORS = [
+  ['#2B2B2B', '검정'], ['#D93025', '빨강'], ['#E8710A', '주황'], ['#188038', '초록'], ['#1A73E8', '파랑'],
+  ['#3C4BA8', '남색'], ['#8E24AA', '보라'], ['#D01884', '분홍'], ['#8D5524', '갈색'], ['#7A7A7A', '회색']
+];
+let tcRange = null;
+let lastTc = (() => { try { return localStorage.getItem('postit.tc') || '#D93025'; } catch (e) { return '#D93025'; } })();
+function setLastTc(c) { lastTc = c; try { localStorage.setItem('postit.tc', c); } catch (e) { /* 무시 */ } document.documentElement.style.setProperty('--tc', c); }
+function saveRange() { const s = getSelection(); if (s.rangeCount && ed.contains(s.anchorNode)) tcRange = s.getRangeAt(0).cloneRange(); }
+function restoreRange() { ed.focus(); if (tcRange) { const s = getSelection(); s.removeAllRanges(); s.addRange(tcRange); } }
+function applyTextColor(c) {
+  restoreRange();
+  document.execCommand('styleWithCSS', false, true);
+  document.execCommand('foreColor', false, c);
+  saveRange(); setLastTc(c); changed(); markTc();
+}
+function resetTextColor() {
+  // 표시용 색을 칠한 뒤 그 색만 지워서 원래(메모 기본) 글자색으로 돌린다
+  restoreRange();
+  if (getSelection().isCollapsed) return;
+  const MARK = 'rgb(1, 2, 3)';
+  document.execCommand('styleWithCSS', false, true);
+  document.execCommand('foreColor', false, '#010203');
+  ed.querySelectorAll('[style*="color"], font[color]').forEach(el => {
+    if (el.style.color === MARK) el.style.color = '';
+    if (el.tagName === 'FONT' && /^#010203$/i.test(el.getAttribute('color') || '')) el.removeAttribute('color');
+    if (el.tagName === 'SPAN' && !el.getAttribute('style') && el.attributes.length <= 1) el.replaceWith(...el.childNodes);
+    else if (el.getAttribute('style') === '') el.removeAttribute('style');
+  });
+  saveRange(); changed(); markTc();
+}
+function currentTc() {
+  const s = getSelection(); if (!s.rangeCount) return null;
+  let n = s.anchorNode; if (n && n.nodeType === 3) n = n.parentNode;
+  while (n && n !== ed) { if (n.style && n.style.color) return n.style.color; if (n.tagName === 'FONT' && n.getAttribute('color')) return n.getAttribute('color'); n = n.parentNode; }
+  return null;
+}
+function norm(c) { const d = document.createElement('i'); d.style.color = c; return d.style.color; }
+function markTc() {
+  const cur = currentTc(); const nc = cur && norm(cur);
+  document.querySelectorAll('#tcSw button').forEach(b => b.classList.toggle('on', !!nc && norm(b.dataset.c) === nc));
+}
+function toggleTc(on) {
+  const p = $('#tcPop');
+  on = on === undefined ? !p.classList.contains('on') : on;
+  if (on) { saveRange(); togglePop(false); markTc(); }
+  p.classList.toggle('on', on); $('#tcBtn').classList.toggle('on', on);
+}
+function buildTc() {
+  $('#tcSw').innerHTML = TEXT_COLORS.map(([c, n]) => `<button data-c="${c}" title="${n}" style="background:${c}"></button>`).join('');
+  $('#tcSw').addEventListener('mousedown', e => e.preventDefault());
+  $('#tcSw').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { applyTextColor(b.dataset.c); toggleTc(false); } });
+  $('#tcReset').addEventListener('mousedown', e => e.preventDefault());
+  $('#tcReset').addEventListener('click', () => { resetTextColor(); toggleTc(false); });
+  $('#tcCustom').addEventListener('input', e => applyTextColor(e.target.value));
+  $('#tcCustom').addEventListener('change', () => toggleTc(false));
+  const btn = $('#tcBtn');
+  btn.addEventListener('mousedown', e => e.preventDefault());
+  btn.addEventListener('click', () => toggleTc());
+  setLastTc(lastTc);
+}
+
 function applyMode(m) {
   document.body.classList.toggle('desktop', !!m.desktop);
   document.body.style.setProperty('--dop', String(1 - (m.transparency || 0) / 100));
-  if (m.desktop) { togglePop(false); $('#confirm').classList.remove('on'); deselectPic(); window.getSelection().removeAllRanges(); ed.blur(); }
+  if (m.desktop) { togglePop(false); toggleTc(false); $('#confirm').classList.remove('on'); deselectPic(); window.getSelection().removeAllRanges(); ed.blur(); }
 }
 
 // ───────── 저장 ─────────
@@ -256,7 +319,7 @@ function setPicWidth(p, w) {
 }
 document.addEventListener('keydown', e => {
   if (selPic && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); selPic.remove(); selPic = null; changed(); }
-  if (e.key === 'Escape') { togglePop(false); $('#confirm').classList.remove('on'); deselectPic(); }
+  if (e.key === 'Escape') { togglePop(false); toggleTc(false); $('#confirm').classList.remove('on'); deselectPic(); }
   if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'n') { e.preventDefault(); postit.send('note-new', { from: ID }); }
 });
 
@@ -317,7 +380,10 @@ $('#more').onclick = async () => {
   if (a === 'delete') askDelete();
 };
 document.querySelector('header').addEventListener('contextmenu', e => { e.preventDefault(); $('#more').click(); });
-document.addEventListener('mousedown', e => { if (!e.target.closest('#pop') && !e.target.closest('#pal')) togglePop(false); });
+document.addEventListener('mousedown', e => {
+  if (!e.target.closest('#pop') && !e.target.closest('#pal')) togglePop(false);
+  if (!e.target.closest('#tcPop') && !e.target.closest('#tcBtn')) toggleTc(false);
+});
 
 function pinUI(p) {
   $('#pin').classList.toggle('on', p);
@@ -364,6 +430,7 @@ postit.on('settings', applySettings);
   if (!r) return;
   NOTE = r.note;
   buildSwatches();
+  buildTc();
   applyColor(NOTE.color);
   applySettings(r.settings);
   pinUI(!!NOTE.pinned);
