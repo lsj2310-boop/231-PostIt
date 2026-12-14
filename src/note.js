@@ -379,6 +379,10 @@ $('#more').onclick = async () => {
   if (a === 'pin') setPinned(!NOTE.pinned);
   if (a === 'delete') askDelete();
 };
+document.querySelector('header').addEventListener('dblclick', e => {
+  if (e.target.closest('.ib')) return;
+  postit.send('desktop-set', true);
+});
 document.querySelector('header').addEventListener('contextmenu', e => { e.preventDefault(); $('#more').click(); });
 document.addEventListener('mousedown', e => {
   if (!e.target.closest('#pop') && !e.target.closest('#pal')) togglePop(false);

@@ -2,7 +2,7 @@ Unicode true
 !include "MUI2.nsh"
 !define APPNAME "231 포스트잇"
 !define EXE "231PostIt.exe"
-!define VER "1.1.0"
+!define VER "1.2.0"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\231PostIt"
 
 Name "${APPNAME}"

@@ -137,11 +137,14 @@ module.exports = async function (h) {
     await shotAll('desktop50');
     sw.close();
 
-    // 작업표시줄 창 복원 → 전환
-    h.tbWin().restore();
-    await wait(800);
-    log('after taskbar restore: desktopMode', h.S().desktopMode, 'tb minimized', h.tbWin().isMinimized());
+    // 편집 모드로 돌린 뒤, 위쪽 빈 곳 두 번 클릭 → 바탕화면 모드
+    h.setDesktopMode(false);
+    await wait(500);
     await shotAll('back');
+    await js(first, `document.querySelector('header .sp').dispatchEvent(new MouseEvent('dblclick', {bubbles: true}))`);
+    await wait(500);
+    log('after header dblclick: desktopMode', h.S().desktopMode);
+    await js(first, `0`);
     // 다시 바탕화면 모드로 두고 종료 (재시작 시 유지 확인)
     h.setDesktopMode(true);
     await wait(500);

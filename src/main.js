@@ -27,7 +27,7 @@ const DEFAULTS = {
 };
 let S = { ...DEFAULTS };
 const notes = new Map();  // id -> { data, win, saveTimer }
-let tbWin = null, tray = null, settingsWin = null, quitting = false, bottomTimer = null;
+let tray = null, settingsWin = null, quitting = false, bottomTimer = null;
 
 // ───────── 저장 ─────────
 function writeJson(file, obj) {
@@ -119,6 +119,9 @@ function openNote(data, fresh) {
     Object.assign(data, { x: b.x, y: b.y, w: b.width, h: b.height });
     saveNote(n, 600);
   };
+  if (process.platform === 'win32') {
+    try { win.hookWindowMessage(0x00A3, () => setImmediate(() => { if (!S.desktopMode) setDesktopMode(true); })); } catch (e) { /* 무시 */ }
+  }
   win.on('move', track);
   win.on('resize', track);
   win.on('closed', () => { if (notes.get(data.id) === n) notes.delete(data.id); });
@@ -180,51 +183,11 @@ function broadcastSettings() {
 }
 function publicSettings() { return { ...S, version: VERSION, behindSupported: process.platform !== 'win32' || win32.available() }; }
 
-// ───────── 작업표시줄 / 트레이 ─────────
+// ───────── 트레이 ─────────
 function icon(name) { return nativeImage.createFromPath(path.join(ASSETS, name)); }
-
-function createTaskbarWindow() {
-  // 작업표시줄에 보이는 '231 포스트잇' 버튼 역할만 하는 보이지 않는 창.
-  // 최소화된 상태로 두었다가, 아이콘을 누르면(복원되면) 바탕화면 모드를 전환하고 다시 최소화한다.
-  const a = screen.getPrimaryDisplay().workArea;
-  tbWin = new BrowserWindow({
-    x: a.x + a.width - 2, y: a.y + a.height - 2, width: 1, height: 1,
-    frame: false, transparent: true, resizable: false, hasShadow: false, show: false,
-    skipTaskbar: false, title: APP_NAME, icon: path.join(ASSETS, 'icon.png'), backgroundColor: '#00000000',
-    webPreferences: { contextIsolation: true, sandbox: true }
-  });
-  tbWin.loadURL('data:text/html;charset=utf-8,<title>231</title>');
-  tbWin.on('page-title-updated', e => e.preventDefault());
-  tbWin.setTitle(APP_NAME);
-  tbWin.once('ready-to-show', () => {
-    tbWin.showInactive();
-    tbWin.minimize();
-    updateChrome();
-  });
-  let last = 0;
-  tbWin.on('restore', () => {
-    const now = Date.now();
-    if (now - last > 400) { last = now; toggleDesktop(); }
-    setTimeout(() => { if (!tbWin.isDestroyed()) tbWin.minimize(); }, 10);
-  });
-  tbWin.on('show', () => setTimeout(() => { if (!tbWin.isDestroyed() && !tbWin.isMinimized()) tbWin.minimize(); }, 10));
-  tbWin.on('close', e => { if (!quitting) { e.preventDefault(); quitApp(); } });
-}
 
 function updateChrome() {
   const d = S.desktopMode;
-  if (tbWin && !tbWin.isDestroyed()) {
-    try {
-      tbWin.setIcon(icon(d ? 'icon-desktop.png' : 'icon.png'));
-      tbWin.setOverlayIcon(d ? icon('overlay-desktop.png') : null, d ? '바탕화면 모드' : '');
-      tbWin.setThumbnailToolTip(d ? '231 포스트잇 · 바탕화면 모드 (클릭하면 메모 편집)' : '231 포스트잇 · 클릭하면 바탕화면 모드');
-      tbWin.setThumbarButtons([
-        { tooltip: '새 메모', icon: icon('tb-new.png'), click: () => newNote() },
-        { tooltip: d ? '편집 모드로' : '바탕화면 모드로', icon: icon(d ? 'tb-edit.png' : 'tb-desktop.png'), click: toggleDesktop },
-        { tooltip: '설정', icon: icon('tb-settings.png'), click: openSettings }
-      ]);
-    } catch (e) { /* 일부 OS에서는 미지원 */ }
-  }
   if (tray) {
     tray.setImage(icon(d ? 'tray-desktop.png' : 'tray.png'));
     tray.setToolTip(d ? '231 포스트잇 (바탕화면 모드)' : '231 포스트잇');
@@ -447,7 +410,6 @@ app.whenReady().then(() => {
   } else {
     for (const d of list) openNote(d, false);
   }
-  createTaskbarWindow();
   createTray();
   setJumpList();
   if (S.desktopMode) setDesktopMode(true);
@@ -457,7 +419,7 @@ app.whenReady().then(() => {
       const a = screen.getPrimaryDisplay().workArea; n.win.setPosition(a.x + 120, a.y + 120);
     }
   });
-  if (process.env.POSTIT_TEST) require('./selftest')({ notes, createNote, setDesktopMode, openSettings, S: () => S, tbWin: () => tbWin });
+  if (process.env.POSTIT_TEST) require('./selftest')({ notes, createNote, setDesktopMode, openSettings, S: () => S });
 });
 
 function welcomeHtml() {
@@ -467,6 +429,6 @@ function welcomeHtml() {
     '<div class="todo">그림은 Ctrl+V 로 붙여넣기</div>',
     '<div class="todo">그림 모서리를 끌어 크기 조절</div>',
     '<div class="todo">위쪽 ● 으로 색상 바꾸기</div>',
-    '<div class="todo">작업표시줄 아이콘 → 바탕화면 모드</div>'
+    '<div class="todo">위쪽 빈 곳 두 번 클릭 → 바탕화면 모드</div>'
   ].join('');
 }
