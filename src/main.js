@@ -112,6 +112,7 @@ function openNote(data, fresh) {
   win.once('ready-to-show', () => {
     if (S.desktopMode) { win.showInactive(); applyMode(n); }
     else { win.show(); applyMode(n); if (fresh) win.focus(); }
+    win.setSkipTaskbar(true);
   });
   const track = () => {
     if (win.isDestroyed()) return;
@@ -136,6 +137,8 @@ function applyMode(n) {
   const d = S.desktopMode;
   w.setIgnoreMouseEvents(d);
   w.setFocusable(!d);
+  // Windows에서 setFocusable(true)는 작업표시줄 버튼을 다시 켜므로 바로 다시 숨김
+  w.setSkipTaskbar(true);
   w.setAlwaysOnTop(!d && !!n.data.pinned);
   w.webContents.send('mode', { desktop: d, transparency: S.desktopTransparency });
   if (d && S.desktopBehind) win32.sendToBottom(w);
@@ -145,7 +148,7 @@ function setDesktopMode(on) {
   S.desktopMode = !!on; saveSettings();
   for (const n of notes.values()) applyMode(n);
   if (!S.desktopMode) {
-    for (const n of notes.values()) if (!n.win.isDestroyed()) { n.win.showInactive(); n.win.moveTop(); }
+    for (const n of notes.values()) if (!n.win.isDestroyed()) { n.win.showInactive(); n.win.moveTop(); n.win.setSkipTaskbar(true); }
   }
   clearInterval(bottomTimer); bottomTimer = null;
   if (S.desktopMode && S.desktopBehind) {
@@ -159,7 +162,7 @@ function toggleDesktop() { setDesktopMode(!S.desktopMode); }
 
 function bringAllFront() {
   if (S.desktopMode) setDesktopMode(false);
-  for (const n of notes.values()) { n.win.show(); n.win.moveTop(); }
+  for (const n of notes.values()) { n.win.show(); n.win.moveTop(); n.win.setSkipTaskbar(true); }
   if (!notes.size) createNote();
 }
 
@@ -240,6 +243,7 @@ function openSettings() {
   settingsWin = new BrowserWindow({
     width: 440, height: Math.min(760, screen.getPrimaryDisplay().workArea.height - 30), frame: false, transparent: true, resizable: false, maximizable: false,
     show: false, title: '231 포스트잇 설정', icon: path.join(ASSETS, 'icon.png'), backgroundColor: '#00000000', hasShadow: false,
+    skipTaskbar: true,
     alwaysOnTop: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, spellcheck: false }
   });
